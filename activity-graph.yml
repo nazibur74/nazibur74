@@ -1,0 +1,56 @@
+name: Update activity graph
+on:
+  schedule:
+    - cron: "0 0 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  graph:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Draw graph
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_USER: ${{ github.repository_owner }}
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request
+
+          user = os.environ["GH_USER"]
+          query = "query($u:String!){user(login:$u){contributionsCollection{contributionCalendar{weeks{contributionDays{date contributionCount}}}}}}"
+          req = urllib.request.Request(
+              "https://api.github.com/graphql",
+              data=json.dumps({"query": query, "variables": {"u": user}}).encode(),
+              headers={"Authorization": "bearer " + os.environ["GH_TOKEN"]},
+          )
+          res = json.load(urllib.request.urlopen(req))
+          weeks = res["data"]["user"]["contributionsCollection"]["contributionCalendar"]["weeks"]
+          days = [d for w in weeks for d in w["contributionDays"]][-31:]
+
+          top = max(max(d["contributionCount"] for d in days), 4)
+          pts = [(60 + i * 800 / (len(days) - 1), 240 - d["contributionCount"] * 180 / top) for i, d in enumerate(days)]
+          line = " ".join(f"{x:.1f},{y:.1f}" for x, y in pts)
+
+          svg = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 290" font-family="Segoe UI,Arial,sans-serif" font-size="12">',
+                 '<rect width="900" height="290" rx="12" fill="#022c22"/>',
+                 '<text x="60" y="32" fill="#ecfdf5" font-size="16">Contributions, last 31 days</text>']
+          for v in (0, top / 2, top):
+              y = 240 - v * 180 / top
+              svg.append(f'<line x1="60" x2="860" y1="{y}" y2="{y}" stroke="#065f46"/><text x="48" y="{y+4}" fill="#a7f3d0" text-anchor="end">{v:g}</text>')
+          svg.append(f'<polygon points="60,240 {line} 860,240" fill="#10b981" opacity="0.25"/>')
+          svg.append(f'<polyline points="{line}" fill="none" stroke="#34d399" stroke-width="3" stroke-linejoin="round"/>')
+          for i, ((x, y), d) in enumerate(zip(pts, days)):
+              svg.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="3.5" fill="#ecfdf5"/>')
+              if i % 5 == 0:
+                  svg.append(f'<text x="{x:.1f}" y="265" fill="#a7f3d0" text-anchor="middle">{d["date"][5:]}</text>')
+          svg.append("</svg>")
+          open("activity-graph.svg", "w").write("\n".join(svg))
+          PY
+      - name: Save graph
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add activity-graph.svg
+          git diff --cached --quiet || (git commit -m "Update activity graph" && git push)
