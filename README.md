@@ -18,7 +18,7 @@
 ## 👨‍💻 About Me
 
 <p align="justify">
-I'm a Computer Science and Engineering graduate from Daffodil International University, based in Dhaka, Bangladesh. I'm passionate about Artificial Intelligence, Machine Learning and Data Analytics, and I enjoy turning complex problems into practical solutions through intelligent systems, data-driven insights and software development. I'm also interested in applied AI research, and I'm open to AI/ML opportunities.
+I'm a Computer Science and Engineering graduate from Daffodil International University, Dhaka, Bangladesh. I'm passionate about Artificial Intelligence, Machine Learning and Data Analytics, and I enjoy turning complex problems into practical solutions through intelligent systems, data-driven insights and software development. I'm also interested in applied AI research, and I'm open to AI/ML opportunities.
 </p>
 
 ## 🛠️ Tech Stack
